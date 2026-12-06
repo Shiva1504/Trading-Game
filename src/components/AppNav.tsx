@@ -21,6 +21,7 @@ const DESKTOP = [
   { href: "/portfolio", label: "Portfolio" },
   { href: "/bank", label: "Bank" },
   { href: "/history", label: "History" },
+  { href: "/report", label: "Report" },
   { href: "/leaderboard", label: "Leaderboard" },
 ];
 
@@ -126,7 +127,7 @@ export function TabBar() {
     >
       <ul className="grid h-[var(--tab-h)] grid-cols-5">
         {TABS.map((t) => {
-          const on = active(path, t.href) || (t.href === "/account" && (path === "/history" || path === "/rules" || path === "/admin"));
+          const on = active(path, t.href) || (t.href === "/account" && ["/history", "/report", "/rules", "/admin"].includes(path));
           return (
             <li key={t.href}>
               <Link

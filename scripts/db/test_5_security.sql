@@ -9,7 +9,8 @@ declare
     'setting', 'current_season_id', 'ensure_account', 'place_order', 'my_summary',
     'my_state', 'market_feed', 'market_overview', 'market_candles', 'loan_quote', 'take_loan', 'repay_loan', 'my_borrow_limit',
     'leaderboard', 'my_rank', 'admin_set_trading', 'admin_audit', 'admin_audit_runs',
-    'admin_ledger', 'delete_my_account'
+    'admin_ledger', 'delete_my_account',
+    'my_season_report', 'my_seasons', 'my_credit'
   ];
 begin
   -- Every table has row-level security
@@ -67,7 +68,8 @@ declare
   n int;
 begin
   foreach t in array array['accounts', 'ledger_entries', 'orders', 'holdings', 'loans', 'loan_schedule',
-                           'loan_accruals', 'notices', 'badges', 'season_results', 'profiles'] loop
+                           'loan_accruals', 'notices', 'badges', 'season_results', 'profiles',
+                           'trust_events'] loop
     execute format($q$
       select count(*) from public.%I x where not (%s)
     $q$, t, case t
@@ -75,6 +77,7 @@ begin
       when 'accounts' then 'x.user_id = auth.uid()'
       when 'badges' then 'x.user_id = auth.uid()'
       when 'season_results' then 'x.user_id = auth.uid()'
+      when 'trust_events' then 'x.user_id = auth.uid()'
       when 'loan_schedule' then 'x.loan_id in (select l.id from public.loans l)'
       when 'loan_accruals' then 'x.loan_id in (select l.id from public.loans l)'
       else 'x.account_id in (select a.id from public.accounts a where a.user_id = auth.uid())'

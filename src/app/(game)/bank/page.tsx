@@ -34,12 +34,15 @@ export default async function BankPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold">Bank</h1>
-        <p className="text-sm text-muted">
-          Borrow game money to trade with. Loans here are part of the game: they are not real
-          lending, and these rates are game settings, not real-world rates.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="max-w-2xl">
+          <h1 className="text-xl font-semibold">Bank</h1>
+          <p className="text-sm text-muted">
+            Borrow game money to trade with. Loans here are part of the game: they are not real
+            lending, and these rates are game settings, not real-world rates.
+          </p>
+        </div>
+        <Link href="/bank/credit" className="btn btn-ghost text-sm">Credit record</Link>
       </div>
 
       {notices && notices.length > 0 && (

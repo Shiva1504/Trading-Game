@@ -28,6 +28,8 @@ export default async function AccountPage() {
       <nav className="card divide-y divide-line md:hidden" aria-label="More">
         {[
           ["/history", "Order history"],
+          ["/report", "Season report"],
+          ["/bank/credit", "Credit record"],
           ["/leaderboard", "Leaderboard"],
           ["/rules", "Rules and how borrowing works"],
           ...(profile.is_admin ? [["/admin", "Admin"]] : []),
