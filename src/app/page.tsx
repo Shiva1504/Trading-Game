@@ -40,6 +40,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <Link href="/login" className="btn btn-ghost">Log in</Link>
           </>
         )}
+        <Link href="/rules" className="btn btn-ghost">How it works</Link>
       </div>
       <div className="mt-14 grid gap-4 sm:grid-cols-2">
         {POINTS.map(([title, body]) => (

@@ -98,3 +98,34 @@ PGHOST=localhost PGPORT=54329 PGUSER=postgres npm run db:test
 - `ledger_entries` is append-only (trigger + revoked rights). Cash and debt change only
   through `_post_ledger`, which writes the ledger row and the balance together.
 - The service-role key is used only in server code (`src/lib/supabase/admin.ts`).
+
+The suite also includes a schema-wide security sweep (`test_5_security.sql`: RLS on every
+table, no client write grants, an allow-list of client-callable functions, pinned
+`search_path` on definer functions) and a race test (`race.sh`: parallel orders cannot spend
+the same cash twice).
+
+## Launch gate (release blockers from the PRD)
+
+Do not launch publicly until every item is checked:
+
+- [ ] A lawyer has reviewed the finished game and signed off (Online Gaming Act 2025 social-game
+      status, data-protection duties, SEBI question before adding stocks).
+- [ ] Nothing sells game money or any trading advantage; no ads or sales without a fresh legal check.
+- [ ] No cash, vouchers or prizes of value — rewards are badges and titles only.
+- [ ] No deposits, withdrawals or payments of any kind.
+- [ ] Supabase on the Pro plan (backups), or a weekly export while on the free plan.
+- [ ] Email confirmation enabled in Supabase Auth; `CRON_SECRET` set; jobs scheduled.
+- [ ] Load test against a staging project.
+
+## Open questions (from the PRD)
+
+- Which coins at launch? (Seeded: BTC, ETH, SOL, XRP, BNB, DOGE, ADA, LTC.)
+- Which INR price source? (Implemented: CoinGecko `simple/price`, `vs_currencies=inr`.)
+- Final game name and brand ("INR Trading Game" is a working title).
+- Ads or sales? Changes the Vercel plan and needs a fresh legal check.
+- Apply for social-game registration under the Act?
+
+## Not built yet (PRD phase 2)
+
+Indian stocks/ETFs via a licensed vendor, limit and stop orders, leverage, private friend
+leagues, post-season cost report (FR-19), credit-score screen and loan history charts.

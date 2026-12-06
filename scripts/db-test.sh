@@ -13,4 +13,6 @@ for f in scripts/db/test_*.sql; do
   echo "== $f"
   psql -q -o /dev/null -v ON_ERROR_STOP=1 -d "$DB" -f "$f"
 done
+echo "== scripts/db/race.sh"
+TEST_DB=$DB bash scripts/db/race.sh
 echo "All DB tests passed"

@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/bank", label: "Bank" },
   { href: "/history", label: "History" },
   { href: "/leaderboard", label: "Leaderboard" },
+  { href: "/rules", label: "Rules" },
 ];
 
 type Props = { cash: number | string; netWorth: number | string; name: string; isAdmin: boolean };
