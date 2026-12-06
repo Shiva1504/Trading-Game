@@ -31,3 +31,21 @@ export const getSettings = cache(async () => {
     number
   >;
 });
+
+export type Summary = {
+  account_id: string;
+  season_id: number;
+  status: string;
+  cash: number | string;
+  debt: number | string;
+  holdings_value: number | string;
+  net_worth: number | string;
+};
+
+/** Cash, debt, holdings value and net worth for the current season. */
+export const getSummary = cache(async () => {
+  const { supabase } = await getPlayer();
+  const { data, error } = await supabase.rpc("my_summary").single<Summary>();
+  if (error || !data) throw new Error(error?.message ?? "Could not load your balances");
+  return data;
+});

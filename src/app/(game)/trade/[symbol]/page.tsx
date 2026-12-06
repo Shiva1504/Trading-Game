@@ -4,10 +4,16 @@ import { Money } from "@/components/Money";
 import { getPlayer, getSettings } from "@/lib/game";
 import { ageLabel, formatDateTime, formatPrice, formatQty } from "@/lib/format";
 import type { Holding, Instrument, LatestPrice } from "@/lib/types";
+import { PriceChart, type Point } from "@/components/PriceChart";
 import { OrderForm } from "./OrderForm";
 
-export default async function InstrumentPage({ params }: PageProps<"/trade/[symbol]">) {
+const RANGES = { "1h": 1, "24h": 24, "7d": 24 * 7, "30d": 24 * 30 } as const;
+type Range = keyof typeof RANGES;
+
+export default async function InstrumentPage({ params, searchParams }: PageProps<"/trade/[symbol]">) {
   const { symbol } = await params;
+  const { range: rawRange } = await searchParams;
+  const range: Range = typeof rawRange === "string" && rawRange in RANGES ? (rawRange as Range) : "24h";
   const { supabase, account } = await getPlayer();
   const settings = await getSettings();
 
@@ -18,7 +24,7 @@ export default async function InstrumentPage({ params }: PageProps<"/trade/[symb
     .maybeSingle<Instrument>();
   if (!inst) notFound();
 
-  const [{ data: price }, { data: holding }] = await Promise.all([
+  const [{ data: price }, { data: holding }, { data: history }] = await Promise.all([
     supabase.from("latest_prices").select("*").eq("instrument_id", inst.id).maybeSingle<LatestPrice>(),
     supabase
       .from("holdings")
@@ -26,7 +32,12 @@ export default async function InstrumentPage({ params }: PageProps<"/trade/[symb
       .eq("account_id", account.id)
       .eq("instrument_id", inst.id)
       .maybeSingle<Holding>(),
+    supabase.rpc("price_history", { p_instrument_id: inst.id, p_hours: RANGES[range], p_points: 120 }),
   ]);
+  const points: Point[] = ((history ?? []) as { bucket: string; price: number | string }[]).map((r) => ({
+    t: r.bucket,
+    p: Number(r.price),
+  }));
 
   const now = Date.now();
   const maxAge = settings.max_price_age_seconds ?? 300;
@@ -56,6 +67,25 @@ export default async function InstrumentPage({ params }: PageProps<"/trade/[symb
           </p>
         )}
       </div>
+
+      <section className="card p-5">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-semibold">Price (INR)</h2>
+          <nav className="flex gap-1 text-xs" aria-label="Chart range">
+            {(Object.keys(RANGES) as Range[]).map((r) => (
+              <Link
+                key={r}
+                href={`/trade/${inst.symbol}?range=${r}`}
+                scroll={false}
+                className={`rounded px-2 py-1 ${r === range ? "bg-surface-2 text-foreground" : "text-muted"}`}
+              >
+                {r}
+              </Link>
+            ))}
+          </nav>
+        </div>
+        <PriceChart points={points} label={inst.symbol} />
+      </section>
 
       <div className="grid gap-6 md:grid-cols-[1fr_360px]">
         <section className="card p-5 space-y-3 text-sm">

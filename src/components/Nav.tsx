@@ -2,9 +2,15 @@ import Link from "next/link";
 import { signOut } from "@/app/(auth)/actions";
 import { Money } from "@/components/Money";
 
-const LINKS = [{ href: "/trade", label: "Trade" }];
+const LINKS = [
+  { href: "/trade", label: "Trade" },
+  { href: "/portfolio", label: "Portfolio" },
+  { href: "/history", label: "History" },
+];
 
-export function Nav({ cash, name }: { cash: number | string; name: string }) {
+type Props = { cash: number | string; netWorth: number | string; name: string };
+
+export function Nav({ cash, netWorth, name }: Props) {
   return (
     <header className="border-b border-line bg-surface">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
@@ -20,7 +26,10 @@ export function Nav({ cash, name }: { cash: number | string; name: string }) {
         </nav>
         <div className="ml-auto flex items-center gap-4 text-sm">
           <span className="text-muted">
-            Cash <Money value={cash} className="text-foreground" />
+            Cash <Money value={cash} compact className="text-foreground" />
+          </span>
+          <span className="text-muted">
+            Net worth <Money value={netWorth} className="text-foreground" />
           </span>
           <span className="text-muted">{name}</span>
           <form action={signOut}>
