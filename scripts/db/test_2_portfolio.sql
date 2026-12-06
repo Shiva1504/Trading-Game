@@ -1,4 +1,4 @@
--- Phase 2 tests: net worth and price history. Continues from test_1 state.
+-- Phase 2 tests: net worth, chart candles and the one-call page state. Continues from test_1 state.
 \set ON_ERROR_STOP 1
 
 select test.set_price('BTC', 6000000);
@@ -22,14 +22,24 @@ begin
   select * into s from public.my_summary();
   assert s.holdings_value = 583.31, format('holdings %s', s.holdings_value);
   assert s.net_worth = 1181.73, format('net worth %s', s.net_worth);
-  assert (select count(*) from public.price_history((select id from public.instruments where symbol='BTC'), 24)) >= 1, 'history';
+  assert (select count(*) from public.market_candles((select id from public.instruments where symbol='BTC'), 3600, 48)) >= 24, 'hourly candles';
+  assert (select count(*) from public.market_candles((select id from public.instruments where symbol='BTC'), 60, 120)) >= 60, 'minute candles';
 end $$;
+do $$
+declare st jsonb := public.my_state();
+begin
+  assert st -> 'profile' ->> 'display_name' = 'Asha', 'state profile';
+  assert (st -> 'summary' ->> 'net_worth')::numeric = 1181.73, format('state net worth %s', st -> 'summary');
+  assert jsonb_array_length(st -> 'holdings') = 1 and st -> 'holdings' -> 0 ->> 'symbol' = 'BTC', 'state holdings';
+end $$;
+select test.expect_error($$select * from public.market_candles(1, 7, 10)$$, '%Unsupported candle size%');
 select test.expect_error($$select public._net_worth((select id from public.accounts))$$, '%permission denied%');
 reset role;
 
--- Anonymous visitors can read prices and history but not summaries
+-- Anonymous visitors can read prices and candles but not summaries or the feed
 set role anon;
-select count(*) from public.price_history(1, 24);
+select count(*) from public.candles;
+select test.expect_error($$select * from public.market_feed()$$, '%permission denied%');
 select test.expect_error($$select * from public.my_summary()$$, '%permission denied%');
 reset role;
 

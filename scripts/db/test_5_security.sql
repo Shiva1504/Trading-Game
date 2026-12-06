@@ -7,7 +7,7 @@ declare
   v_bad text;
   v_allowed text[] := array[
     'setting', 'current_season_id', 'ensure_account', 'place_order', 'my_summary',
-    'price_history', 'loan_quote', 'take_loan', 'repay_loan', 'my_borrow_limit',
+    'my_state', 'market_feed', 'market_overview', 'market_candles', 'loan_quote', 'take_loan', 'repay_loan', 'my_borrow_limit',
     'leaderboard', 'my_rank', 'admin_set_trading', 'admin_audit', 'admin_audit_runs',
     'admin_ledger', 'delete_my_account'
   ];
@@ -37,7 +37,7 @@ begin
   select string_agg(p.proname, ', ') into v_bad
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
-    and p.proname not in ('setting', 'current_season_id', 'price_history');
+    and p.proname not in ('setting', 'current_season_id');
   assert v_bad is null, format('anon can call: %s', v_bad);
 
   -- Every SECURITY DEFINER function pins its search_path

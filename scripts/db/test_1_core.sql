@@ -42,6 +42,10 @@ begin
   end if;
 end $$;
 
+-- The simulated market is frozen here so prices are exactly what each test sets.
+update public.game_settings set value = 0 where key = 'market_sim';
+delete from public.prices;
+
 -- 1. Signup requires 18+ confirmation and a display name
 select test.expect_error($$insert into auth.users (id, email, raw_user_meta_data)
   values ('00000000-0000-0000-0000-0000000000a0', 'kid@x.in', '{"display_name":"Kid"}')$$, '%18 or older%');
@@ -134,7 +138,7 @@ select test.expect_error($$insert into public.prices (instrument_id, price_inr, 
 select test.expect_error($$insert into public.holdings (account_id, instrument_id, quantity) select id, 1, 100 from public.accounts$$, '%permission denied%');
 select test.expect_error($$select public._post_ledger((select id from public.accounts), 'cash', 'gift', 100)$$, '%permission denied%');
 select test.expect_error($$select public._execute_trade((select id from public.accounts), 1, 'buy', 1)$$, '%permission denied%');
-select test.expect_error($$select public.record_prices('me', '[{"provider_id":"bitcoin","price_inr":1}]')$$, '%permission denied%');
+select test.expect_error($$select public._advance_market()$$, '%permission denied%');
 select test.expect_error($$select public._ensure_current_season()$$, '%permission denied%');
 reset role;
 set role anon;
@@ -153,15 +157,7 @@ do $$ begin
 end $$;
 reset role;
 
--- 11. Job role can record prices
-set role service_role;
-select public.record_prices('coingecko', '[{"provider_id":"ethereum","price_inr":250000.5,"source_time":"2026-12-06T10:00:00Z"},{"provider_id":"nope","price_inr":1}]');
-reset role;
-do $$ begin
-  assert (select count(*) from public.prices where source = 'coingecko') = 1, 'unknown ids ignored';
-end $$;
-
--- 12. Ledger is append-only, even for the job role and the owner
+-- 11. Ledger is append-only, even for the job role and the owner
 set role service_role;
 select test.expect_error($$update public.ledger_entries set amount = 1$$, '%permission denied%');
 select test.expect_error($$delete from public.ledger_entries$$, '%permission denied%');
@@ -169,5 +165,5 @@ reset role;
 select test.expect_error($$update public.ledger_entries set amount = 1$$, '%append-only%');
 select test.expect_error($$delete from public.ledger_entries$$, '%append-only%');
 
--- 13. Balances equal the sum of their ledger entries
+-- 12. Balances equal the sum of their ledger entries
 select test.ledger_ok();
