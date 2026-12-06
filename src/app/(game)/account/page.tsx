@@ -31,6 +31,7 @@ export default async function AccountPage() {
           ["/report", "Season report"],
           ["/bank/credit", "Credit record"],
           ["/leaderboard", "Leaderboard"],
+          ["/leagues", "Friend leagues"],
           ["/rules", "Rules and how borrowing works"],
           ...(profile.is_admin ? [["/admin", "Admin"]] : []),
         ].map(([href, label]) => (

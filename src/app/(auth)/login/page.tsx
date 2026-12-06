@@ -2,7 +2,7 @@ import { AuthShell } from "../AuthShell";
 import { LoginForm } from "./LoginForm";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
-  const { error } = await searchParams;
+  const { error, next } = await searchParams;
   return (
     <AuthShell title="Log in" subtitle="Pick up where you left off.">
       {error === "verify" && (
@@ -10,7 +10,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           That verification link is invalid or expired. Log in to get a new one, or sign up again.
         </p>
       )}
-      <LoginForm />
+      <LoginForm next={typeof next === "string" ? next : undefined} />
     </AuthShell>
   );
 }

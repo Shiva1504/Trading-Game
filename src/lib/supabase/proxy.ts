@@ -34,6 +34,9 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
+    // Come back to the page after logging in (e.g. a league invite link).
+    const back = request.nextUrl.pathname + request.nextUrl.search;
+    if (request.method === "GET" && back !== "/trade") url.searchParams.set("next", back);
     return NextResponse.redirect(url);
   }
 

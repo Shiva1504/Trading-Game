@@ -50,7 +50,13 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
       return { error: "Verify your email first: open the link we sent you." };
     return { error: error.message };
   }
-  redirect("/trade");
+  redirect(safeNext(formData.get("next")));
+}
+
+/** Only same-site paths, never "//host" or a full URL. */
+function safeNext(v: FormDataEntryValue | null) {
+  const s = typeof v === "string" ? v : "";
+  return s.startsWith("/") && !s.startsWith("//") && !s.startsWith("/\\") ? s : "/trade";
 }
 
 export async function signOut() {

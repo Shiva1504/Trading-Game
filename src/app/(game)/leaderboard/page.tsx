@@ -31,17 +31,20 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/lead
             {season?.status === "active" && <> {daysLeft} day{daysLeft === 1 ? "" : "s"} left in {season.name}.</>}
           </p>
         </div>
-        <nav className="seg no-scrollbar max-w-full overflow-x-auto" aria-label="Season">
-          {(seasons ?? []).map((s) => (
-            <Link
-              key={s.id}
-              href={`/leaderboard?season=${s.id}`}
-              aria-current={s.id === seasonId ? "true" : undefined}
-            >
-              {s.name}
-            </Link>
-          ))}
-        </nav>
+        <div className="flex max-w-full flex-wrap items-center gap-2">
+          <Link href="/leagues" className="btn btn-ghost min-h-0 px-3 py-1.5 text-sm">Friend leagues</Link>
+          <nav className="seg no-scrollbar max-w-full overflow-x-auto" aria-label="Season">
+            {(seasons ?? []).map((s) => (
+              <Link
+                key={s.id}
+                href={`/leaderboard?season=${s.id}`}
+                aria-current={s.id === seasonId ? "true" : undefined}
+              >
+                {s.name}
+              </Link>
+            ))}
+          </nav>
+        </div>
       </div>
       <div className="card overflow-x-auto">
         <table className="data">

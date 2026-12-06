@@ -25,7 +25,8 @@ const DESKTOP = [
   { href: "/leaderboard", label: "Leaderboard" },
 ];
 
-const active = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
+const active = (path: string, href: string) =>
+  path === href || path.startsWith(`${href}/`) || (href === "/leaderboard" && path.startsWith("/leagues"));
 
 export function Logo() {
   return (
