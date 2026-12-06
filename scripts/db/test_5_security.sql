@@ -12,7 +12,7 @@ declare
     'admin_ledger', 'delete_my_account',
     'my_season_report', 'my_seasons', 'my_credit', 'place_pending_order', 'cancel_pending_order',
     'create_league', 'join_league', 'league_preview', 'leave_league', 'remove_league_member',
-    'my_leagues', 'league_board'
+    'my_leagues', 'league_board', 'open_position', 'close_position'
   ];
 begin
   -- Every table has row-level security
@@ -71,7 +71,7 @@ declare
 begin
   foreach t in array array['accounts', 'ledger_entries', 'orders', 'holdings', 'loans', 'loan_schedule',
                            'loan_accruals', 'notices', 'badges', 'season_results', 'profiles',
-                           'trust_events', 'pending_orders', 'league_members'] loop
+                           'trust_events', 'pending_orders', 'league_members', 'positions'] loop
     execute format($q$
       select count(*) from public.%I x where not (%s)
     $q$, t, case t

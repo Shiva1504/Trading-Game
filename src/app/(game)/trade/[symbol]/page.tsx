@@ -3,6 +3,7 @@ import { getMarket, getPlayer, getSettings } from "@/lib/game";
 import { CandleChart } from "@/components/market/CandleChart";
 import { TickerStrip } from "../MarketList";
 import { OpenOrders } from "../OpenOrders";
+import { Positions } from "../Positions";
 import type { PendingOrder } from "@/lib/types";
 import { PairHeader } from "./PairHeader";
 import { Position } from "./Position";
@@ -11,7 +12,7 @@ import { TradeDock } from "./TradeDock";
 export default async function InstrumentPage({ params }: PageProps<"/trade/[symbol]">) {
   const { symbol: raw } = await params;
   const symbol = raw.toUpperCase();
-  const [{ supabase, account, summary, holdings }, market, settings] = await Promise.all([
+  const [{ supabase, account, summary, holdings, positions }, market, settings] = await Promise.all([
     getPlayer(),
     getMarket(),
     getSettings(),
@@ -53,6 +54,10 @@ export default async function InstrumentPage({ params }: PageProps<"/trade/[symb
             quantity={holding?.quantity ?? 0}
             costBasis={holding?.cost_basis ?? 0}
           />
+          <Positions
+            positions={positions.filter((p) => p.instrument_id === inst.instrument_id)}
+            title={`Leveraged ${inst.symbol} positions`}
+          />
           <OpenOrders
             orders={pending ?? []}
             symbols={{ [inst.instrument_id]: inst.symbol }}
@@ -67,6 +72,8 @@ export default async function InstrumentPage({ params }: PageProps<"/trade/[symb
           feeRate={settings.trade_fee_rate ?? 0.001}
           minFee={settings.min_fee ?? 0.01}
           expiryDays={settings.order_expiry_days ?? 7}
+          minLeverage={settings.min_leverage ?? 2}
+          maxLeverage={settings.max_leverage ?? 5}
           closedReason={
             !inst.trading_enabled
               ? `Trading in ${inst.symbol} is paused by the game admin.`

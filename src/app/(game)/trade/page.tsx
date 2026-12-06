@@ -4,7 +4,7 @@ import { AccountStrip } from "./AccountStrip";
 import { MarketList } from "./MarketList";
 
 export default async function MarketsPage() {
-  const [{ summary, holdings }, settings] = await Promise.all([getPlayer(), getSettings()]);
+  const [{ summary, holdings, positions }, settings] = await Promise.all([getPlayer(), getSettings()]);
   return (
     <div className="space-y-4">
       <AccountStrip
@@ -12,6 +12,7 @@ export default async function MarketsPage() {
         debt={Number(summary.debt)}
         startingCash={settings.starting_cash ?? 1000}
         holdings={holdings.map((h) => ({ instrument_id: h.instrument_id, quantity: h.quantity, cost_basis: h.cost_basis }))}
+        positions={positions}
       />
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>

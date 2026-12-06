@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/(auth)/actions";
 import { formatInr, formatPct } from "@/lib/format";
-import { useHoldingsValue } from "@/lib/market/hooks";
+import { useHoldingsValue, usePositionsValue } from "@/lib/market/hooks";
 import { FeedStatus } from "@/components/market/Live";
 
 type Props = {
@@ -14,6 +14,7 @@ type Props = {
   debt: number;
   startingCash: number;
   holdings: { instrument_id: number; quantity: number }[];
+  positions: { instrument_id: number; margin: number; quantity: number; entry_price: number }[];
 };
 
 const DESKTOP = [
@@ -39,10 +40,11 @@ export function Logo() {
   );
 }
 
-/** Net worth that moves with the market: cash + holdings at live prices − debt. */
-export function useLiveNetWorth({ cash, debt, holdings }: Pick<Props, "cash" | "debt" | "holdings">) {
+/** Net worth that moves with the market: cash + holdings + leveraged positions − debt. */
+export function useLiveNetWorth({ cash, debt, holdings, positions }: Pick<Props, "cash" | "debt" | "holdings" | "positions">) {
   const value = useHoldingsValue(holdings);
-  return Math.round((cash + value - debt) * 100) / 100;
+  const lev = usePositionsValue(positions);
+  return Math.round((cash + value + lev - debt) * 100) / 100;
 }
 
 function NetWorth(props: Props) {

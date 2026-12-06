@@ -67,6 +67,16 @@ export default function RulesPage() {
           about 198% a year — the loan screen always shows the effective annual rate and the total
           you will repay before you confirm.
         </p>
+        <p>
+          <strong>Leveraged positions</strong> do the same thing in one step. You put up a margin from
+          your own cash and pick 2× to 5×; the position holds that many times the margin in the coin.
+          At 5× with ₹200, you hold ₹1,000 of the coin, so a 10% rise adds ₹100 (50% of your margin)
+          and a 10% fall takes ₹100 away. A 20% fall wipes out the margin, and the position is closed
+          automatically at that level (at 2× it is a 50% fall, at 3× about 33%). If the price jumps
+          straight past it, the position closes at the first price after the jump, but you never lose
+          more than the margin. Positions are long only, the 0.1% fee is charged on the full size when
+          opening and closing, and open positions count in your net worth.
+        </p>
       </Section>
 
       <Section title="EMIs, missed payments and liquidation">

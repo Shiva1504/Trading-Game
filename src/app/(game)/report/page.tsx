@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { GameMoneyTag, Money } from "@/components/Money";
 import { getPlayer } from "@/lib/game";
-import { formatInr, formatQty, toNum } from "@/lib/format";
+import { formatInr, formatPrice, formatQty, toNum } from "@/lib/format";
+import type { PositionRow } from "@/lib/types";
 
 type Num = number | string;
 
@@ -51,15 +52,22 @@ type Report = {
 };
 
 type SeasonRow = { season_id: number; name: string; status: string; account_status: string };
+type Lev = PositionRow & { instruments: { symbol: string } | null };
 
 export default async function ReportPage({ searchParams }: PageProps<"/report">) {
   const { season } = await searchParams;
   const { supabase, account } = await getPlayer();
   const seasonId = Number(season) || account.season_id;
 
-  const [{ data: report, error }, { data: seasons }] = await Promise.all([
+  const [{ data: report, error }, { data: seasons }, { data: lev }] = await Promise.all([
     supabase.rpc("my_season_report", { p_season_id: seasonId }),
     supabase.rpc("my_seasons"),
+    supabase
+      .from("positions")
+      .select("*, instruments(symbol), accounts!inner(season_id)")
+      .eq("accounts.season_id", seasonId)
+      .order("id")
+      .returns<Lev[]>(),
   ]);
   if (error) throw new Error(error.message);
   const r = report as Report | null;
@@ -96,8 +104,9 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
         <>
           <Standing r={r} />
           <MoneyTrail r={r} />
-          <Decisions r={r} />
+          <Decisions r={r} positions={lev ?? []} />
           <Coins coins={r.coins} />
+          <Leveraged positions={lev ?? []} />
           {r.badges.length > 0 && (
             <section className="card p-5">
               <h2 className="panel-title mb-3">Badges this season</h2>
@@ -240,7 +249,7 @@ function loanLine(l: LoanRow) {
   return { kind, detail: `${parts.join(", ")}. ${end}` };
 }
 
-function Decisions({ r }: { r: Report }) {
+function Decisions({ r, positions }: { r: Report; positions: Lev[] }) {
   const trades = r.coins.reduce((n, c) => n + c.trades, 0);
   const forced = r.coins.reduce((n, c) => n + c.forced_sales, 0);
   const forcedValue = r.coins.reduce((n, c) => n + toNum(c.forced_value), 0);
@@ -256,6 +265,21 @@ function Decisions({ r }: { r: Report }) {
   for (const l of r.loans) {
     const { kind, detail } = loanLine(l);
     items.push({ title: `Loan #${l.id}: ${kind}`, detail, cost: toNum(l.interest) });
+  }
+  const closed = positions.filter((p) => p.status !== "open");
+  if (closed.length > 0) {
+    const wiped = closed.filter((p) => p.status === "liquidated");
+    const lost = wiped.reduce((n, p) => n + toNum(p.margin), 0);
+    const result = closed.reduce((n, p) => n + toNum(p.returned) - toNum(p.margin) - toNum(p.open_fee), 0);
+    items.push({
+      title: `${closed.length} leveraged position${closed.length === 1 ? "" : "s"}`,
+      detail:
+        `Together they ${result >= 0 ? "added" : "took away"} ${formatInr(Math.abs(result))} after fees. ` +
+        (wiped.length
+          ? `${wiped.length} hit ${wiped.length === 1 ? "its" : "their"} closing level, losing ${formatInr(lost)} of margin.`
+          : "None hit the closing level."),
+      cost: 0,
+    });
   }
   if (forced > 0) {
     items.push({
@@ -324,6 +348,55 @@ function Coins({ coins }: { coins: CoinRow[] }) {
               <td className="num text-right text-muted">{toNum(c.open_quantity) > 0 ? formatQty(c.open_quantity) : "—"}</td>
             </tr>
           ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+const REASON: Record<string, string> = {
+  player: "Closed by you",
+  liquidation: "Hit its closing level",
+  season_end: "Closed at season end",
+  bank: "Closed by the bank",
+};
+
+function Leveraged({ positions }: { positions: Lev[] }) {
+  if (positions.length === 0) return null;
+  return (
+    <section className="card overflow-x-auto">
+      <h2 className="panel-title px-5 pt-4">Leveraged positions</h2>
+      <p className="px-5 text-xs text-muted">Result is what came back minus the margin, after both fees.</p>
+      <table className="data mt-2 min-w-[40rem]">
+        <thead>
+          <tr>
+            <th>Position</th>
+            <th className="text-right">Margin</th>
+            <th className="text-right">Entry</th>
+            <th className="text-right">Exit</th>
+            <th className="text-right">Result</th>
+            <th>How it ended</th>
+          </tr>
+        </thead>
+        <tbody>
+          {positions.map((p) => {
+            const result = p.status === "open" ? null : toNum(p.returned) - toNum(p.margin) - toNum(p.open_fee);
+            return (
+              <tr key={p.id}>
+                <td>
+                  <span className="font-medium">{p.instruments?.symbol}</span>{" "}
+                  <span className="text-xs text-accent">{p.leverage}×</span>
+                </td>
+                <td className="num text-right">{formatInr(p.margin)}</td>
+                <td className="num text-right">{formatPrice(p.entry_price)}</td>
+                <td className="num text-right">{p.exit_price != null ? formatPrice(p.exit_price) : "—"}</td>
+                <td className="text-right">{result == null ? <span className="text-muted">open</span> : <Money value={result} signed compact />}</td>
+                <td className={p.status === "liquidated" ? "text-loss" : "text-muted"}>
+                  {p.status === "open" ? "Still open" : REASON[p.close_reason ?? ""] ?? p.close_reason}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </section>

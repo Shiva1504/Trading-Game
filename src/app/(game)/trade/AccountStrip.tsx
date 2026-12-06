@@ -1,7 +1,7 @@
 "use client";
 
 import { formatInr, formatPct } from "@/lib/format";
-import { useHoldingsValue } from "@/lib/market/hooks";
+import { useHoldingsValue, usePositionsValue } from "@/lib/market/hooks";
 import { GameMoneyTag } from "@/components/Money";
 
 type Props = {
@@ -9,12 +9,14 @@ type Props = {
   debt: number;
   startingCash: number;
   holdings: { instrument_id: number; quantity: number; cost_basis: number }[];
+  positions?: { instrument_id: number; margin: number; quantity: number; entry_price: number }[];
 };
 
 /** Net worth, cash and open profit, all moving with live prices. */
-export function AccountStrip({ cash, debt, startingCash, holdings }: Props) {
+export function AccountStrip({ cash, debt, startingCash, holdings, positions = [] }: Props) {
   const value = useHoldingsValue(holdings);
-  const netWorth = cash + value - debt;
+  const lev = usePositionsValue(positions);
+  const netWorth = cash + value + lev - debt;
   const season = netWorth - startingCash;
   const cost = holdings.reduce((s, h) => s + h.cost_basis, 0);
   const open = value - cost;
@@ -22,7 +24,16 @@ export function AccountStrip({ cash, debt, startingCash, holdings }: Props) {
     <section className="card grid grid-cols-2 gap-px overflow-hidden bg-line sm:grid-cols-4" aria-label="Your account">
       <Stat label="Net worth" value={formatInr(netWorth)} sub={<span className={season >= 0 ? "text-gain" : "text-loss"}>{formatPct((season / startingCash) * 100)} this season</span>} big />
       <Stat label="Cash" value={formatInr(cash)} sub={<GameMoneyTag compact />} />
-      <Stat label="Holdings" value={formatInr(value)} sub={<span className="text-muted">{holdings.length} coin{holdings.length === 1 ? "" : "s"}</span>} />
+      <Stat
+        label="Holdings"
+        value={formatInr(value)}
+        sub={
+          <span className="text-muted">
+            {holdings.length} coin{holdings.length === 1 ? "" : "s"}
+            {positions.length > 0 && <>, plus {formatInr(lev)} in {positions.length} leveraged</>}
+          </span>
+        }
+      />
       <Stat
         label="Open profit / loss"
         value={`${open > 0 ? "+" : ""}${formatInr(open)}`}

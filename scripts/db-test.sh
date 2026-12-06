@@ -9,7 +9,8 @@ psql -q -v ON_ERROR_STOP=1 -d "$DB" -f scripts/db/shim.sql
 for f in supabase/migrations/*.sql; do
   psql -q -o /dev/null -v ON_ERROR_STOP=1 -d "$DB" -f "$f"
 done
-for f in scripts/db/test_*.sql; do
+# Numeric order, so test_10 runs after test_9.
+for f in $(ls scripts/db/test_*.sql | sort -t_ -k2,2n); do
   echo "== $f"
   psql -q -o /dev/null -v ON_ERROR_STOP=1 -d "$DB" -f "$f"
 done

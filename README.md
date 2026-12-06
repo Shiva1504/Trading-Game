@@ -138,7 +138,28 @@ Do not launch publicly until every item is checked:
 - Ads or sales? Changes the Vercel plan and needs a fresh legal check.
 - Apply for social-game registration under the Act?
 
-## Not built yet (PRD phase 2)
+## Phase 2 features
 
-Indian stocks/ETFs via a licensed vendor, limit and stop orders, leverage, private friend
-leagues, post-season cost report (FR-19), credit-score screen and loan history charts.
+- **Season report** (`/report`, FR-19): net worth split into starting cash, price moves,
+  trading fees and interest (these always add up), what each loan and forced sale cost, and
+  results per coin and per leveraged position. Works for past seasons too.
+- **Credit record** (`/bank/credit`): trust level ladder, repayment record across seasons,
+  trust changes (logged from migration 6 on) and a chart of debt over the season.
+- **Limit and stop orders** (FR-21): resting orders in `pending_orders`, checked against every
+  tick and, for idle gaps, minute candles. They fill at the trigger, or at the first price past
+  it after a jump. Nothing is reserved; cash or coins are checked at fill time. Matching runs
+  when the market moves (`market_feed`, `my_state`) and before the bank and season jobs, so no
+  extra schedule is needed. Expire after `order_expiry_days`; cancelled when the season ends.
+- **Leverage** (FR-21): long positions at 2x to 5x in `positions`. The margin moves out of cash
+  (`margin_lock`) and comes back on close (`margin_release`); the fee is on the full size. The
+  position closes automatically when losses reach the margin, and a player never loses more
+  than the margin. Open positions count in net worth (leaderboard, bankruptcy, borrow limit),
+  and the bank closes them after coin holdings when it has to cover an overdue payment.
+- **Friend leagues** (FR-23, `/leagues`): private leaderboards over the normal season, joined
+  with a 10-character invite code (wrong codes are rate-limited). Members see only display
+  names and net worth. The owner can remove members; ownership passes on when the owner leaves.
+
+## Not built yet
+
+- Indian stocks/ETFs: needs a licensed data vendor, and a lawyer's view on SEBI rules first.
+- Prediction rounds: the PRD allows them only after another review.

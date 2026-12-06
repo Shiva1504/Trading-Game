@@ -136,3 +136,35 @@ export type PendingOrder = {
   created_at: string;
   closed_at: string | null;
 };
+
+/** An open leveraged long position, as my_state returns it. */
+export type OpenPosition = {
+  id: number;
+  instrument_id: number;
+  symbol: string;
+  leverage: number;
+  margin: number;
+  quantity: number;
+  entry_price: number;
+  liq_price: number;
+  opened_at: string;
+};
+
+export type PositionRow = {
+  id: number;
+  instrument_id: number;
+  leverage: number;
+  margin: Num;
+  quantity: Num;
+  entry_price: Num;
+  liq_price: Num;
+  open_fee: Num;
+  status: "open" | "closed" | "liquidated";
+  exit_price: Num | null;
+  close_fee: Num | null;
+  pnl: Num | null;
+  returned: Num | null;
+  close_reason: "player" | "liquidation" | "season_end" | "bank" | null;
+  opened_at: string;
+  closed_at: string | null;
+};

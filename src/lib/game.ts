@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeRows, type MarketRow } from "@/lib/market/store";
-import type { Account, Profile } from "@/lib/types";
+import type { Account, OpenPosition, Profile } from "@/lib/types";
 
 export type Summary = {
   account_id: string;
@@ -28,6 +28,12 @@ type State = {
   profile: Profile;
   summary: Summary;
   holdings: { instrument_id: number; symbol: string; name: string; quantity: number | string; cost_basis: number | string }[];
+  positions?: (Omit<OpenPosition, "margin" | "quantity" | "entry_price" | "liq_price"> & {
+    margin: number | string;
+    quantity: number | string;
+    entry_price: number | string;
+    liq_price: number | string;
+  })[];
 };
 
 /**
@@ -52,6 +58,13 @@ export const getPlayer = cache(async () => {
     quantity: Number(h.quantity),
     cost_basis: Number(h.cost_basis),
   }));
+  const positions: OpenPosition[] = (state.positions ?? []).map((p) => ({
+    ...p,
+    margin: Number(p.margin),
+    quantity: Number(p.quantity),
+    entry_price: Number(p.entry_price),
+    liq_price: Number(p.liq_price),
+  }));
   return {
     supabase,
     user: { id: sub, email: (claims?.claims?.email as string | undefined) ?? null },
@@ -59,6 +72,7 @@ export const getPlayer = cache(async () => {
     profile: state.profile,
     summary: state.summary,
     holdings,
+    positions,
   };
 });
 

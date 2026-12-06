@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { errorMessage, formatInr, formatQty } from "@/lib/format";
+import { errorMessage, formatInr, formatPrice, formatQty } from "@/lib/format";
 import type { Order } from "@/lib/types";
 
 export type OrderState = { error?: string; ok?: string } | undefined;
@@ -75,6 +75,37 @@ export async function cancelPendingOrder(id: number): Promise<{ error?: string }
   if (!Number.isInteger(id)) return { error: "Unknown order." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("cancel_pending_order", { p_id: id });
+  if (error) return { error: errorMessage(error) };
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export type LeverageState = { error?: string; ok?: string } | undefined;
+
+/** Leveraged long: margin in INR, leverage 2 to 5. Fills at the server's latest price. */
+export async function openPosition(_prev: LeverageState, formData: FormData): Promise<LeverageState> {
+  const instrumentId = Number(formData.get("instrument_id"));
+  const margin = String(formData.get("margin") ?? "").trim();
+  const leverage = Number(formData.get("leverage"));
+  if (!Number.isInteger(instrumentId)) return { error: "Unknown instrument." };
+  if (!DECIMAL.test(margin) || Number(margin) <= 0) return { error: "Enter a positive margin." };
+  if (!Number.isInteger(leverage)) return { error: "Choose a leverage." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .rpc("open_position", { p_instrument_id: instrumentId, p_margin: margin, p_leverage: leverage })
+    .single<{ quantity: number | string; entry_price: number | string; liq_price: number | string }>();
+  if (error || !data) return { error: errorMessage(error) };
+  revalidatePath("/", "layout");
+  return {
+    ok: `Opened ${leverage}× long: ${formatQty(data.quantity)} at ${formatPrice(data.entry_price)}. It closes automatically at ${formatPrice(data.liq_price)}.`,
+  };
+}
+
+export async function closePosition(id: number): Promise<{ error?: string }> {
+  if (!Number.isInteger(id)) return { error: "Unknown position." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("close_position", { p_id: id });
   if (error) return { error: errorMessage(error) };
   revalidatePath("/", "layout");
   return {};

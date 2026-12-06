@@ -25,6 +25,8 @@ const LEDGER_LABELS: Record<string, string> = {
   loan_repayment: "Loan repayment",
   emi_payment: "EMI (auto-deducted)",
   liquidation_payment: "Paid from liquidation",
+  margin_lock: "Margin set aside (leveraged position)",
+  margin_release: "Margin returned (position closed)",
 };
 
 export default async function HistoryPage({ searchParams }: PageProps<"/history">) {

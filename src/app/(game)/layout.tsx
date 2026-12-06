@@ -5,7 +5,7 @@ import { getMarket, getPlayer, getSettings } from "@/lib/game";
 
 export default async function GameLayout({ children }: LayoutProps<"/">) {
   // One parallel wave of database calls for the whole shell.
-  const [{ profile, summary, holdings }, market, settings] = await Promise.all([
+  const [{ profile, summary, holdings, positions }, market, settings] = await Promise.all([
     getPlayer(),
     getMarket(),
     getSettings(),
@@ -19,6 +19,7 @@ export default async function GameLayout({ children }: LayoutProps<"/">) {
         debt={Number(summary.debt)}
         startingCash={settings.starting_cash ?? 1000}
         holdings={holdings.map((h) => ({ instrument_id: h.instrument_id, quantity: h.quantity }))}
+        positions={positions}
       />
       {summary.status === "bankrupt" && (
         <div className="border-b border-loss/40 bg-loss-soft px-4 py-2 text-center text-sm">
