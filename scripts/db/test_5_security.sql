@@ -10,7 +10,7 @@ declare
     'my_state', 'market_feed', 'market_overview', 'market_candles', 'loan_quote', 'take_loan', 'repay_loan', 'my_borrow_limit',
     'leaderboard', 'my_rank', 'admin_set_trading', 'admin_audit', 'admin_audit_runs',
     'admin_ledger', 'delete_my_account',
-    'my_season_report', 'my_seasons', 'my_credit'
+    'my_season_report', 'my_seasons', 'my_credit', 'place_pending_order', 'cancel_pending_order'
   ];
 begin
   -- Every table has row-level security
@@ -69,7 +69,7 @@ declare
 begin
   foreach t in array array['accounts', 'ledger_entries', 'orders', 'holdings', 'loans', 'loan_schedule',
                            'loan_accruals', 'notices', 'badges', 'season_results', 'profiles',
-                           'trust_events'] loop
+                           'trust_events', 'pending_orders'] loop
     execute format($q$
       select count(*) from public.%I x where not (%s)
     $q$, t, case t

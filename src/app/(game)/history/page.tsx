@@ -71,6 +71,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
                   <span className={o.side === "buy" ? "text-gain" : "text-loss"}>{o.side === "buy" ? "Buy" : "Sell"}</span>{" "}
                   {sym.get(o.instrument_id)}
                   {o.reason === "liquidation" && <span className="ml-1 text-xs text-accent">(liquidation)</span>}
+                  {o.order_type && o.order_type !== "market" && <span className="ml-1 text-xs text-muted">({o.order_type})</span>}
                 </p>
                 <p className="num text-xs text-muted">
                   {formatQty(o.quantity)} at {formatPrice(o.price)}
@@ -124,6 +125,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
                   <td className={o.side === "buy" ? "text-gain" : "text-loss"}>
                     {o.side}
                     {o.reason === "liquidation" && <span className="ml-1 text-xs text-accent">(liquidation)</span>}
+                    {o.order_type && o.order_type !== "market" && <span className="ml-1 text-xs text-muted">({o.order_type})</span>}
                   </td>
                   <td>{sym.get(o.instrument_id)}</td>
                   <td className="num text-right">{formatQty(o.quantity)}</td>

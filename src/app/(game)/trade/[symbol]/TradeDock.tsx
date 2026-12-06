@@ -3,9 +3,9 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { GameMoneyTag } from "@/components/Money";
 import { LivePrice } from "@/components/market/Live";
-import { formatInr, formatQty } from "@/lib/format";
+import { formatInr, formatPriceNum, formatQty } from "@/lib/format";
 import { useQuote } from "@/lib/market/hooks";
-import { placeOrder } from "../actions";
+import { placeOrder, placePendingOrder } from "../actions";
 
 type Side = "buy" | "sell";
 type Props = {
@@ -15,6 +15,7 @@ type Props = {
   held: string;
   feeRate: number;
   minFee: number;
+  expiryDays: number;
   closedReason: string | null;
 };
 
@@ -81,6 +82,26 @@ export function TradeDock(props: Props) {
 
 const PCTS = [25, 50, 75, 100];
 
+type Kind = "market" | "limit" | "stop";
+
+/** What a resting order does, in one line, for the side and type chosen. */
+function explain(kind: Kind, side: Side) {
+  if (kind === "limit") {
+    return side === "buy"
+      ? "Buys when the price falls to your limit or lower."
+      : "Sells when the price rises to your limit or higher.";
+  }
+  return side === "buy"
+    ? "Buys when the price rises to your stop. If it jumps past, it fills at the next price."
+    : "Stop-loss: sells when the price falls to your stop. If it drops past, it can fill lower.";
+}
+
+function orderName(kind: Kind, side: Side) {
+  if (kind === "market") return side === "buy" ? "Buy" : "Sell";
+  if (kind === "limit") return side === "buy" ? "Buy limit" : "Sell limit";
+  return side === "buy" ? "Buy stop" : "Stop-loss";
+}
+
 function OrderForm({
   instrumentId,
   symbol,
@@ -88,26 +109,35 @@ function OrderForm({
   held,
   feeRate,
   minFee,
+  expiryDays,
   side,
   setSide,
   onDone,
 }: Props & { side: Side; setSide: (s: Side) => void; onDone: () => void }) {
+  const [kind, setKind] = useState<Kind>("market");
   const [amount, setAmount] = useState("");
-  const [state, action, pending] = useActionState(placeOrder, undefined);
+  const [trigger, setTrigger] = useState("");
+  const [marketState, marketAction, marketPending] = useActionState(placeOrder, undefined);
+  const [restState, restAction, restPending] = useActionState(placePendingOrder, undefined);
+  const state = kind === "market" ? marketState : restState;
+  const pending = marketPending || restPending;
   const q = useQuote(instrumentId);
-  const price = q?.price ?? 0;
+  const live = q?.price ?? 0;
   const lastOk = useRef<string | undefined>(undefined);
 
-  // Clear the amount after a fill so the next order starts fresh.
+  // Clear the form after a fill or a placed order so the next one starts fresh.
   useEffect(() => {
     if (state?.ok && state.ok !== lastOk.current) {
       lastOk.current = state.ok;
       setAmount("");
+      setTrigger("");
     }
   }, [state]);
 
+  const trig = Number(trigger) || 0;
+  const price = kind === "market" ? live : trig;
   const n = Number(amount) || 0;
-  // Estimate only; the server fills at its own latest tick.
+  // Estimate only; the server fills at its own price.
   const units = side === "buy" ? (price ? Math.floor((n / price) * 1e8) / 1e8 : 0) : n;
   const gross = Math.round(units * price * 100) / 100;
   const fee = gross > 0 ? Math.max(Math.round(gross * feeRate * 100) / 100, minFee) : 0;
@@ -116,15 +146,22 @@ function OrderForm({
   const heldN = Number(held) || 0;
   const over = side === "buy" ? n > maxBuy + 1e-9 : n > heldN + 1e-12;
 
+  // Buy limits and stop-losses wait for a fall; sell limits and buy stops for a rise.
+  const falling = (side === "buy") === (kind === "limit");
+  const wrongSide = kind !== "market" && trig > 0 && live > 0 && (falling ? trig >= live : trig <= live);
+
   const fill = (pct: number) => {
     if (side === "buy") setAmount(String(Math.floor(maxBuy * pct) / 100));
     else setAmount(pct === 100 ? held : String(Math.floor(heldN * pct * 1e6) / 1e8));
   };
 
+  const name = orderName(kind, side);
+
   return (
-    <form action={action} className="space-y-4">
+    <form action={kind === "market" ? marketAction : restAction} className="space-y-4">
       <input type="hidden" name="instrument_id" value={instrumentId} />
       <input type="hidden" name="side" value={side} />
+      <input type="hidden" name="order_type" value={kind} />
 
       <div className="grid grid-cols-2 gap-1 rounded-xl bg-background p-1" role="tablist" aria-label="Order side">
         {(["buy", "sell"] as const).map((s) => (
@@ -146,10 +183,52 @@ function OrderForm({
         ))}
       </div>
 
-      <div className="flex items-baseline justify-between text-sm">
-        <span className="text-muted">Market price</span>
-        <LivePrice id={instrumentId} className="px-1 font-semibold" />
+      <div className="flex items-center justify-between gap-2">
+        <div className="seg" role="tablist" aria-label="Order type">
+          {(["market", "limit", "stop"] as const).map((k) => (
+            <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)} className="capitalize">
+              {k}
+            </button>
+          ))}
+        </div>
+        <span className="flex items-baseline gap-1 text-sm">
+          <span className="text-muted">Now</span>
+          <LivePrice id={instrumentId} className="px-1 font-semibold" />
+        </span>
       </div>
+
+      {kind !== "market" && (
+        <div>
+          <label className="label" htmlFor="trigger">{kind === "limit" ? "Limit price (₹)" : "Stop price (₹)"}</label>
+          <div className="relative">
+            <input
+              id="trigger"
+              name="trigger"
+              className="input num pr-24 text-lg"
+              inputMode="decimal"
+              autoComplete="off"
+              value={trigger}
+              onChange={(e) => setTrigger(e.target.value.replace(/[^\d.]/g, ""))}
+              placeholder={live ? formatPriceNum(live).replaceAll(",", "") : "0.00"}
+              aria-invalid={wrongSide || undefined}
+              aria-describedby="trigger-help"
+              required
+            />
+            <button
+              type="button"
+              className="absolute inset-y-1.5 right-1.5 rounded-md px-2 text-xs font-medium text-muted hover:bg-surface-2 hover:text-foreground"
+              onClick={() => live && setTrigger(formatPriceNum(live).replaceAll(",", ""))}
+            >
+              Use now
+            </button>
+          </div>
+          <p id="trigger-help" className={`mt-1.5 text-xs ${wrongSide ? "text-loss" : "text-muted"}`}>
+            {wrongSide
+              ? `Set it ${falling ? "below" : "above"} the current price, or use a market order.`
+              : explain(kind, side)}
+          </p>
+        </div>
+      )}
 
       <div>
         <label className="label" htmlFor="amount">
@@ -195,7 +274,7 @@ function OrderForm({
 
       <dl className="space-y-1.5 rounded-xl bg-background p-3 text-sm">
         <Row label={side === "buy" ? "You get about" : "Units"} value={`${formatQty(units)} ${symbol}`} />
-        <Row label="Order value" value={formatInr(gross)} />
+        <Row label={kind === "market" ? "Order value" : "Value at trigger"} value={formatInr(gross)} />
         <Row label={`Fee (${(feeRate * 100).toFixed(1)}%)`} value={formatInr(fee)} />
         <div className="my-1 border-t border-line" />
         <Row strong label={side === "buy" ? "Total cost" : "You receive"} value={formatInr(total)} />
@@ -216,13 +295,15 @@ function OrderForm({
 
       <button
         className={`btn h-12 w-full text-base ${side === "buy" ? "btn-buy" : "btn-sell"}`}
-        disabled={pending || n <= 0 || over || !price}
+        disabled={pending || n <= 0 || over || !price || wrongSide}
       >
-        {pending ? "Placing order…" : `${side === "buy" ? "Buy" : "Sell"} ${symbol}`}
+        {pending ? "Placing order…" : kind === "market" ? `${name} ${symbol}` : `Place ${name.toLowerCase()}`}
       </button>
       <p className="text-xs leading-relaxed text-faint">
-        Market order: it fills at the simulated price when it reaches the server, which can differ
-        slightly from this estimate. Game money only.
+        {kind === "market"
+          ? "Market order: it fills at the simulated price when it reaches the server, which can differ slightly from this estimate."
+          : `Nothing is set aside while it waits: your cash or coins are checked again when it fills. Unfilled orders expire after ${expiryDays} days.`}{" "}
+        Game money only.
       </p>
     </form>
   );

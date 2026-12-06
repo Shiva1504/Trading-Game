@@ -40,6 +40,16 @@ export default function RulesPage() {
           latest price when they reach the server, never at a price your browser sends.
         </p>
         <p>Every trade costs a 0.1% simulated fee, so buying and selling quickly has a cost.</p>
+        <p>
+          Besides market orders you can leave an order waiting. A <strong>limit</strong> order buys
+          when the price falls to your price (or sells when it rises to it). A <strong>stop</strong>{" "}
+          order acts when the price moves through your price the other way: a stop-loss sells when
+          the price falls to it, a buy stop buys when it rises to it. If the price jumps straight past
+          your level, the order fills at the first price after the jump, so a stop-loss can sell for
+          less than you set. Nothing is set aside while an order waits; your cash or coins are checked
+          when it fills, and it is cancelled if they are not there. Unfilled orders expire after 7 days
+          and all open orders end with the season.
+        </p>
       </Section>
 
       <Section title="A short lesson on borrowing and leverage">

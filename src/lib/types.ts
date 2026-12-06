@@ -52,6 +52,7 @@ export type Order = {
   gross: Num;
   fee: Num;
   reason: "player" | "liquidation";
+  order_type?: "market" | "limit" | "stop";
   created_at: string;
 };
 
@@ -118,4 +119,20 @@ export type BorrowLimit = {
   trust_cap: number;
   debt: number;
   net_worth: number;
+};
+
+export type PendingOrder = {
+  id: number;
+  instrument_id: number;
+  side: "buy" | "sell";
+  order_type: "limit" | "stop";
+  trigger_price: Num;
+  quantity: Num | null;
+  value_inr: Num | null;
+  status: "open" | "filled" | "cancelled" | "expired";
+  expires_at: string;
+  order_id: number | null;
+  note: string | null;
+  created_at: string;
+  closed_at: string | null;
 };

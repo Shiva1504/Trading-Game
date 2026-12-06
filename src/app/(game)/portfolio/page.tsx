@@ -1,10 +1,24 @@
 import Link from "next/link";
-import { getPlayer, getSettings } from "@/lib/game";
+import { getMarket, getPlayer, getSettings } from "@/lib/game";
+import type { PendingOrder } from "@/lib/types";
 import { AccountStrip } from "../trade/AccountStrip";
+import { OpenOrders } from "../trade/OpenOrders";
 import { Holdings } from "./Holdings";
 
 export default async function PortfolioPage() {
-  const [{ summary, holdings }, settings] = await Promise.all([getPlayer(), getSettings()]);
+  const [{ supabase, account, summary, holdings }, settings, market] = await Promise.all([
+    getPlayer(),
+    getSettings(),
+    getMarket(),
+  ]);
+  const { data: pending } = await supabase
+    .from("pending_orders")
+    .select("*")
+    .eq("account_id", account.id)
+    .order("id", { ascending: false })
+    .limit(20)
+    .returns<PendingOrder[]>();
+  const symbols = Object.fromEntries(market.map((m) => [m.instrument_id, m.symbol]));
   const debt = Number(summary.debt);
   return (
     <div className="space-y-4">
@@ -26,6 +40,7 @@ export default async function PortfolioPage() {
         </p>
       )}
       <Holdings holdings={holdings} />
+      <OpenOrders orders={pending ?? []} symbols={symbols} title="Limit and stop orders" />
       <p className="text-xs text-faint">
         Values use the live simulated price. Results in this game say nothing about real markets.
       </p>
