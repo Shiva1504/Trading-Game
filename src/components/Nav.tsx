@@ -1,0 +1,33 @@
+import Link from "next/link";
+import { signOut } from "@/app/(auth)/actions";
+import { Money } from "@/components/Money";
+
+const LINKS = [{ href: "/trade", label: "Trade" }];
+
+export function Nav({ cash, name }: { cash: number | string; name: string }) {
+  return (
+    <header className="border-b border-line bg-surface">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+        <Link href="/trade" className="font-semibold">
+          INR <span className="text-accent">Trading Game</span>
+        </Link>
+        <nav className="flex gap-4 text-sm">
+          {LINKS.map((l) => (
+            <Link key={l.href} href={l.href} className="text-muted hover:text-foreground">
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="ml-auto flex items-center gap-4 text-sm">
+          <span className="text-muted">
+            Cash <Money value={cash} className="text-foreground" />
+          </span>
+          <span className="text-muted">{name}</span>
+          <form action={signOut}>
+            <button className="text-muted hover:text-foreground">Log out</button>
+          </form>
+        </div>
+      </div>
+    </header>
+  );
+}
