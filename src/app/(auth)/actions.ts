@@ -53,10 +53,18 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
   redirect(safeNext(formData.get("next")));
 }
 
-/** Only same-site paths, never "//host" or a full URL. */
+/**
+ * Only a path on this site. Parsing against a dummy origin (instead of checking prefixes)
+ * also catches tricks like "/\t/evil.com", which browsers read as "//evil.com".
+ */
 function safeNext(v: FormDataEntryValue | null) {
   const s = typeof v === "string" ? v : "";
-  return s.startsWith("/") && !s.startsWith("//") && !s.startsWith("/\\") ? s : "/trade";
+  if (!s.startsWith("/")) return "/trade";
+  try {
+    const u = new URL(s, "http://x");
+    if (u.origin === "http://x" && !u.pathname.startsWith("//")) return u.pathname + u.search;
+  } catch {}
+  return "/trade";
 }
 
 export async function signOut() {

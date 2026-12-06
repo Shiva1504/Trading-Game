@@ -159,3 +159,55 @@ begin
 end $$;
 reset role;
 select test.ledger_ok();
+
+-- 9. Season rollover closes positions and cancels orders before measuring net worth
+select test.set_price('BTC', 7000000);
+select test.new_player('00000000-0000-0000-0000-0000000000c3', 'Tara');
+select test.as_user('00000000-0000-0000-0000-0000000000c3');
+select public.open_position(test.btc(), 200, 2);
+select public.place_pending_order(test.btc(), 'buy', 'limit', 6000000, null, 100);
+reset role;
+create temp table tara_before as
+  select a.id as account_id, a.season_id, public._net_worth(a.id) as nw
+  from public.accounts a where a.user_id = '00000000-0000-0000-0000-0000000000c3';
+update public.seasons
+set starts_at = starts_at - interval '2 months', ends_at = now() - interval '1 second'
+where id = public.current_season_id();
+set role service_role;
+select public.run_season_rollover();
+reset role;
+do $$
+declare
+  b  tara_before := (select t from tara_before t);
+  p  public.positions := test.pos('00000000-0000-0000-0000-0000000000c3');
+begin
+  assert p.status = 'closed' and p.close_reason = 'season_end', format('position %s %s', p.status, p.close_reason);
+  assert (select status from public.pending_orders where account_id = b.account_id) = 'cancelled', 'order cancelled';
+  assert (select net_worth from public.season_results where account_id = b.account_id) = b.nw - p.close_fee,
+    format('final %s vs %s - %s', (select net_worth from public.season_results where account_id = b.account_id), b.nw, p.close_fee);
+  assert public.current_season_id() <> b.season_id, 'new season open';
+end $$;
+select test.ledger_ok();
+
+-- 10. Deleting an account removes its orders, resting orders and positions
+create temp table gone as
+  select a.id from public.accounts a
+  where a.user_id in ('00000000-0000-0000-0000-000000000081', '00000000-0000-0000-0000-0000000000c1');
+do $$ begin
+  assert (select count(*) from public.pending_orders where account_id in (select id from gone)) > 0, 'has resting orders';
+  assert (select count(*) from public.positions where account_id in (select id from gone)) > 0, 'has positions';
+end $$;
+select test.as_user('00000000-0000-0000-0000-000000000081');
+select public.delete_my_account();
+reset role;
+select test.as_user('00000000-0000-0000-0000-0000000000c1');
+select public.delete_my_account();
+reset role;
+do $$ begin
+  assert not exists (select 1 from public.accounts where id in (select id from gone)), 'accounts gone';
+  assert not exists (select 1 from public.orders where account_id in (select id from gone)), 'orders gone';
+  assert not exists (select 1 from public.pending_orders where account_id in (select id from gone)), 'resting orders gone';
+  assert not exists (select 1 from public.positions where account_id in (select id from gone)), 'positions gone';
+  assert not exists (select 1 from public.ledger_entries where account_id in (select id from gone)), 'ledger rows gone';
+end $$;
+select test.ledger_ok();
