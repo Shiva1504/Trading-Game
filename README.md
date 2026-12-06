@@ -26,6 +26,7 @@ external scheduler (or Supabase `pg_cron` + `pg_net`):
 | --- | --- | --- |
 | `GET /api/cron/prices` | every 1–2 minutes | Fetches INR prices from CoinGecko and stores them |
 | `GET /api/cron/bank` | daily, 00:05 IST | Accrues interest, collects EMIs, warns, liquidates overdue loans |
+| `GET /api/cron/maintenance` | daily, 00:01 IST | Season rollover + badges, ledger audit, prunes prices older than 35 days |
 
 When `pg_cron` is available (Supabase), the bank migration also schedules
 `run_daily_bank()` at 00:05 IST and `run_liquidations()` hourly inside the database, so the
@@ -51,6 +52,25 @@ curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/pric
   with no missed payment, −2 on liquidation, reset to 1 on bankruptcy.
 - Cool-down of 48 h after a liquidation and at most 2 new loans per IST day.
 - Net worth ≤ 0 with debt outstanding = bankrupt: the season ends for that player.
+
+## Seasons, leaderboard and badges
+
+Each season is one IST calendar month. Rollover records every player's final net worth and
+rank, awards badges (Season Champion, Podium Finish, Top 10%, Disciplined Borrower, Debt-free
+Gain, Survivor), closes the season's accounts and loans, and opens the next season, where each
+player gets a fresh ₹1,000 on first visit. Trust level carries over (reset to 1 after bankruptcy).
+Badges and titles have no cash value.
+
+## Admin
+
+Make a player an admin in SQL (there is deliberately no UI for this):
+
+```sql
+update public.profiles set is_admin = true where id = '<auth user id>';
+```
+
+The `/admin` page can pause or resume trading per instrument, run the ledger audit, and view
+any player's ledger. Every admin action is logged in `admin_actions`.
 
 ## Game settings
 

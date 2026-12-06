@@ -8,13 +8,19 @@ const POINTS = [
   ["Compete for badges", "Monthly seasons and a net-worth leaderboard. Rewards are badges and titles only."],
 ];
 
-export default async function Home() {
+export default async function Home({ searchParams }: PageProps<"/">) {
+  const { deleted } = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims?.sub);
 
   return (
     <main className="mx-auto w-full max-w-4xl px-6 py-16">
+      {deleted === "1" && (
+        <p className="mb-8 rounded-lg border border-line bg-surface p-3 text-sm">
+          Your account and all its data have been deleted.
+        </p>
+      )}
       <p className="text-sm font-medium uppercase tracking-widest text-accent">Game money, not real</p>
       <h1 className="mt-3 text-4xl font-semibold leading-tight md:text-5xl">
         Practise trading and borrowing

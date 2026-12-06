@@ -7,11 +7,12 @@ const LINKS = [
   { href: "/portfolio", label: "Portfolio" },
   { href: "/bank", label: "Bank" },
   { href: "/history", label: "History" },
+  { href: "/leaderboard", label: "Leaderboard" },
 ];
 
-type Props = { cash: number | string; netWorth: number | string; name: string };
+type Props = { cash: number | string; netWorth: number | string; name: string; isAdmin: boolean };
 
-export function Nav({ cash, netWorth, name }: Props) {
+export function Nav({ cash, netWorth, name, isAdmin }: Props) {
   return (
     <header className="border-b border-line bg-surface">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
@@ -24,6 +25,9 @@ export function Nav({ cash, netWorth, name }: Props) {
               {l.label}
             </Link>
           ))}
+          {isAdmin && (
+            <Link href="/admin" className="text-muted hover:text-foreground">Admin</Link>
+          )}
         </nav>
         <div className="ml-auto flex items-center gap-4 text-sm">
           <span className="text-muted">
@@ -32,7 +36,7 @@ export function Nav({ cash, netWorth, name }: Props) {
           <span className="text-muted">
             Net worth <Money value={netWorth} className="text-foreground" />
           </span>
-          <span className="text-muted">{name}</span>
+          <Link href="/account" className="text-muted hover:text-foreground">{name}</Link>
           <form action={signOut}>
             <button className="text-muted hover:text-foreground">Log out</button>
           </form>
