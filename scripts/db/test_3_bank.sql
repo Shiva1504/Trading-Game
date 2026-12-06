@@ -250,6 +250,23 @@ select test.expect_error($$select public.take_loan(100, 5, 'emi')$$, '%season ha
 reset role;
 select test.set_price('BTC', 7000000);
 
+-- I. A missed EMI on a short loan switches it to the penalty rate straight away
+select test.new_player('00000000-0000-0000-0000-000000000011', 'Hema');
+select test.as_user('00000000-0000-0000-0000-000000000011');
+select public.take_loan(1000, 7, 'emi');
+select public.place_order((select id from public.instruments where symbol = 'BTC'), 'buy', null, 1995);
+reset role;
+select test.run(1);
+select test.run(2);
+do $$
+declare l public.loans := test.loan('00000000-0000-0000-0000-000000000011');
+begin
+  assert l.overdue_since = public._ist_today() + 1, format('missed day-1 EMI %s', l.overdue_since);
+  assert (select rate from public.loan_accruals where loan_id = l.id and accrued_on = public._ist_today()) = 0.004, 'normal before miss';
+  assert (select rate from public.loan_accruals where loan_id = l.id and accrued_on = public._ist_today() + 1) = 0.008,
+    'penalty from the missed date';
+end $$;
+
 -- RLS: players see only their own loans and notices
 select test.as_user('00000000-0000-0000-0000-00000000000c');
 do $$ begin

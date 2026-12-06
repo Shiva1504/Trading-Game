@@ -2,12 +2,14 @@
 \set ON_ERROR_STOP 1
 
 -- Leaderboard: everyone in the season, bankrupt players last, only names and net worth
+select set_config('test.n_acc', count(*)::text, false)
+from public.accounts where season_id = public.current_season_id();
 select test.as_user('00000000-0000-0000-0000-00000000000c');
 do $$
 declare n int; me int; last_bankrupt boolean;
 begin
   select count(*), count(*) filter (where is_me) into n, me from public.leaderboard();
-  assert n = 7, format('rows %s', n);
+  assert n = current_setting('test.n_acc')::int, format('rows %s', n);
   assert me = 1, 'exactly one row is me';
   select bankrupt into last_bankrupt from public.leaderboard() order by rank desc limit 1;
   assert last_bankrupt, 'bankrupt players rank last';

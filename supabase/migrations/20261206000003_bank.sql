@@ -309,7 +309,7 @@ begin
   v_day := v_loan.last_accrued_on + 1;
   while v_day <= p_through and v_loan.balance > 0 loop
     v_rate := v_loan.daily_rate;
-    if v_tier.late_policy = 'penalty' and v_day >= v_loan.due_on and v_loan.overdue_since is not null then
+    if v_tier.late_policy = 'penalty' and v_loan.overdue_since is not null and v_day >= v_loan.overdue_since then
       v_rate := v_rate * public.setting('penalty_multiplier');
     end if;
     v_int := round(v_loan.balance * v_rate, 2);
