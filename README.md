@@ -25,12 +25,32 @@ external scheduler (or Supabase `pg_cron` + `pg_net`):
 | Route | Schedule | What it does |
 | --- | --- | --- |
 | `GET /api/cron/prices` | every 1–2 minutes | Fetches INR prices from CoinGecko and stores them |
+| `GET /api/cron/bank` | daily, 00:05 IST | Accrues interest, collects EMIs, warns, liquidates overdue loans |
+
+When `pg_cron` is available (Supabase), the bank migration also schedules
+`run_daily_bank()` at 00:05 IST and `run_liquidations()` hourly inside the database, so the
+bank route is only a fallback. Every job is safe to re-run: interest is keyed by loan and day.
 
 Orders are refused when the stored price is older than `max_price_age_seconds` (default 300).
 
 ```bash
 curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/prices
 ```
+
+## Bank rules (game settings, not real rates)
+
+- Tiers: overnight (1 day, 0.50%/day), short (2–7, 0.40%), standard (8–30, 0.30%), long (31–90, 0.25%).
+- Interest is charged for each IST day a loan is outstanding (at least one day), on the
+  reducing balance. Daily EMI = P·r·(1+r)^n / ((1+r)^n − 1), rounded up to the paisa; the last
+  instalment is whatever is left.
+- Missed EMI (standard/long): warning, then after `liquidation_grace_hours` the largest
+  holdings are sold until the overdue amount is covered.
+- Late lump sum (overnight/short): penalty rate (2×) per day; after
+  `late_lump_days_to_liquidation` days the holdings are sold to cover it.
+- Debt cap = trust level × ₹1,000, and total debt ≤ 2× net worth. Trust +1 per loan repaid
+  with no missed payment, −2 on liquidation, reset to 1 on bankruptcy.
+- Cool-down of 48 h after a liquidation and at most 2 new loans per IST day.
+- Net worth ≤ 0 with debt outstanding = bankrupt: the season ends for that player.
 
 ## Game settings
 

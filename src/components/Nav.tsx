@@ -5,6 +5,7 @@ import { Money } from "@/components/Money";
 const LINKS = [
   { href: "/trade", label: "Trade" },
   { href: "/portfolio", label: "Portfolio" },
+  { href: "/bank", label: "Bank" },
   { href: "/history", label: "History" },
 ];
 

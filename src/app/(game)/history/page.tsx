@@ -19,6 +19,12 @@ const LEDGER_LABELS: Record<string, string> = {
   buy: "Bought",
   sell: "Sold",
   fee: "Trading fee",
+  loan_disbursal: "Loan received",
+  loan_principal: "Loan principal",
+  interest: "Interest",
+  loan_repayment: "Loan repayment",
+  emi_payment: "EMI (auto-deducted)",
+  liquidation_payment: "Paid from liquidation",
 };
 
 export default async function HistoryPage({ searchParams }: PageProps<"/history">) {

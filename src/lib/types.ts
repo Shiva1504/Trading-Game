@@ -54,3 +54,68 @@ export type Order = {
   reason: "player" | "liquidation";
   created_at: string;
 };
+
+export type Loan = {
+  id: number;
+  tier: string;
+  repayment: "lump" | "emi";
+  principal: Num;
+  term_days: number;
+  daily_rate: Num;
+  emi_amount: Num | null;
+  balance: Num;
+  interest_charged: Num;
+  status: "active" | "repaid" | "defaulted";
+  opened_on: string;
+  due_on: string;
+  overdue_since: string | null;
+  warned_at: string | null;
+  missed_count: number;
+  created_at: string;
+};
+
+export type ScheduleRow = {
+  id: number;
+  seq: number;
+  due_on: string;
+  amount: Num;
+  paid_amount: Num;
+  status: "scheduled" | "paid" | "missed" | "cancelled";
+};
+
+export type LoanTier = {
+  tier: string;
+  min_days: number;
+  max_days: number;
+  daily_rate: Num;
+  allow_lump: boolean;
+  allow_emi: boolean;
+  late_policy: "penalty" | "liquidate";
+};
+
+export type Quote = {
+  tier: string;
+  principal: number;
+  term_days: number;
+  repayment: "lump" | "emi";
+  daily_rate: number;
+  emi: number | null;
+  total_repayable: number;
+  total_interest: number;
+  effective_annual_rate: number;
+  late_policy: "penalty" | "liquidate";
+  penalty_rate: number;
+  due_on: string;
+  schedule_preview: { seq: number; due_on: string; amount: number }[];
+  max_borrowable: number;
+  errors: string[];
+};
+
+export type BorrowLimit = {
+  max_amount: number;
+  reason: string | null;
+  trust_level: number;
+  trust_cap: number;
+  debt: number;
+  net_worth: number;
+};
