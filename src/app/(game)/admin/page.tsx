@@ -27,10 +27,10 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Admin</h1>
+      <h1 className="text-xl font-semibold">Admin</h1>
 
       <section className="card overflow-x-auto">
-        <h2 className="px-4 pt-4 font-semibold">Trading status</h2>
+        <h2 className="px-4 pt-4 panel-title">Trading status</h2>
         <table className="data">
           <thead><tr><th>Instrument</th><th>Status</th><th></th></tr></thead>
           <tbody>
@@ -53,7 +53,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
 
       <section className="card p-5">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-semibold">Ledger audit</h2>
+          <h2 className="panel-title">Ledger audit</h2>
           <form action={runAudit}><button className="btn btn-ghost">Run audit now</button></form>
         </div>
         <p className="mb-3 text-xs text-muted">
@@ -66,8 +66,8 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             {((runs as AuditRun[] | null) ?? []).map((r) => (
               <tr key={r.id}>
                 <td>{formatDateTime(r.ran_at)}</td>
-                <td className="text-right tabular-nums">{r.accounts}</td>
-                <td className={`text-right tabular-nums ${r.mismatches.length ? "text-loss font-semibold" : "text-gain"}`}>
+                <td className="text-right num">{r.accounts}</td>
+                <td className={`text-right num ${r.mismatches.length ? "text-loss font-semibold" : "text-gain"}`}>
                   {r.mismatches.length}
                 </td>
               </tr>
@@ -93,7 +93,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             <tbody>
               {((ledger as LedgerRow[] | null) ?? []).map((l) => (
                 <tr key={l.id}>
-                  <td className="tabular-nums">{l.id}</td>
+                  <td className="num">{l.id}</td>
                   <td className="whitespace-nowrap">{formatDateTime(l.created_at)}</td>
                   <td>{l.season_id}</td>
                   <td>{l.kind}</td>

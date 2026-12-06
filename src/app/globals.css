@@ -1,63 +1,115 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens. Deep ink-navy surfaces (not black), marigold for the brand and for
+ * anything that is game money, and green/red reserved for price direction only.
+ */
 :root {
-  --background: #0d0f12;
-  --surface: #151920;
-  --surface-2: #1c222b;
-  --line: #2a313c;
-  --foreground: #e8eaed;
-  --muted: #8b95a3;
-  --accent: #f2a33a;
-  --gain: #3ecf8e;
-  --loss: #f0616d;
+  --background: #0c1220;
+  --surface: #131b2c;
+  --surface-2: #1a2438;
+  --surface-3: #222e46;
+  --line: #243049;
+  --line-strong: #33415f;
+  --foreground: #e7ebf3;
+  --muted: #8892a8;
+  --faint: #5d6782;
+  --accent: #f5a524;
+  --accent-ink: #1d1404;
+  --gain: #1fc48d;
+  --gain-soft: rgba(31, 196, 141, 0.14);
+  --loss: #f4565d;
+  --loss-soft: rgba(244, 86, 93, 0.14);
+  --nav-h: 3.5rem;
+  --tab-h: 3.75rem;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
+  --color-faint: var(--faint);
   --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
   --color-gain: var(--gain);
+  --color-gain-soft: var(--gain-soft);
   --color-loss: var(--loss);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-loss-soft: var(--loss-soft);
+  --font-sans: var(--font-plex-sans);
+  --font-mono: var(--font-plex-mono);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  color-scheme: dark;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Panels: one radius for panels, a smaller one for controls inside them. */
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  border-radius: 14px;
+}
+.panel-title {
+  font-size: 0.95rem;
+  font-weight: 600;
 }
 
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 0.5rem;
-  padding: 0.55rem 1rem;
+  gap: 0.4rem;
+  border-radius: 10px;
+  padding: 0.6rem 1rem;
+  min-height: 2.5rem;
   font-weight: 600;
   font-size: 0.9rem;
-  transition: opacity 0.15s;
+  transition: background-color 0.15s, opacity 0.15s, transform 0.05s;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.985);
 }
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 .btn-primary {
   background: var(--accent);
-  color: #1a1206;
+  color: var(--accent-ink);
+}
+.btn-buy {
+  background: var(--gain);
+  color: #03170f;
+}
+.btn-sell {
+  background: var(--loss);
+  color: #210406;
 }
 .btn-ghost {
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   color: var(--foreground);
 }
 .btn-ghost:hover {
@@ -67,10 +119,11 @@ body {
 .input {
   width: 100%;
   background: var(--background);
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  padding: 0.55rem 0.75rem;
-  font-size: 0.95rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 0.6rem 0.8rem;
+  min-height: 2.75rem;
+  font-size: 1rem; /* 16px stops iOS zooming into the field */
 }
 .input:focus {
   outline: 2px solid var(--accent);
@@ -81,7 +134,30 @@ body {
   display: block;
   font-size: 0.8rem;
   color: var(--muted);
-  margin-bottom: 0.3rem;
+  margin-bottom: 0.35rem;
+}
+
+/* Segmented control (timeframes, tabs) */
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--background);
+  border: 1px solid var(--line);
+}
+.seg > * {
+  padding: 0.3rem 0.65rem;
+  border-radius: 7px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.seg > [aria-current="true"],
+.seg > [aria-selected="true"] {
+  background: var(--surface-3);
+  color: var(--foreground);
 }
 
 table.data {
@@ -91,14 +167,53 @@ table.data {
 table.data th {
   text-align: left;
   font-weight: 500;
+  font-size: 0.78rem;
   color: var(--muted);
-  padding: 0.5rem 0.75rem;
+  padding: 0.55rem 0.9rem;
   border-bottom: 1px solid var(--line);
+  white-space: nowrap;
 }
 table.data td {
-  padding: 0.6rem 0.75rem;
+  padding: 0.7rem 0.9rem;
   border-bottom: 1px solid var(--line);
 }
 table.data tr:last-child td {
   border-bottom: none;
+}
+
+/* Price flash on every tick: green when it went up, red when it went down. */
+@keyframes flash-up {
+  from { background-color: var(--gain-soft); }
+  to { background-color: transparent; }
+}
+@keyframes flash-down {
+  from { background-color: var(--loss-soft); }
+  to { background-color: transparent; }
+}
+.flash-up { animation: flash-up 0.9s ease-out; }
+.flash-down { animation: flash-down 0.9s ease-out; }
+
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.sheet-in { animation: sheet-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+@keyframes shimmer {
+  0% { opacity: 0.55; }
+  50% { opacity: 0.9; }
+  100% { opacity: 0.55; }
+}
+.skeleton {
+  background: var(--surface-2);
+  border-radius: 10px;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .flash-up, .flash-down, .sheet-in, .skeleton { animation: none; }
 }

@@ -33,9 +33,9 @@ export default async function BankPage() {
   for (const r of nextRows ?? []) if (!nextDue.has(r.loan_id)) nextDue.set(r.loan_id, r);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-semibold">Bank</h1>
+        <h1 className="text-xl font-semibold">Bank</h1>
         <p className="text-sm text-muted">
           Borrow game money to trade with. Loans here are part of the game: they are not real
           lending, and these rates are game settings, not real-world rates.
@@ -54,78 +54,57 @@ export default async function BankPage() {
       )}
 
       {lim && (
-        <section className="grid gap-4 sm:grid-cols-4">
-          <div className="card p-4">
-            <p className="text-xs uppercase tracking-wider text-muted">Trust level</p>
-            <p className="mt-1 text-xl font-semibold">{lim.trust_level}</p>
-            <p className="text-xs text-muted">Rises by one with each loan repaid on time</p>
-          </div>
-          <div className="card p-4">
-            <p className="text-xs uppercase tracking-wider text-muted">Debt cap at this level</p>
-            <p className="mt-1 text-xl font-semibold"><Money value={lim.trust_cap} compact /></p>
-            <p className="text-xs text-muted">Also capped at 2× net worth</p>
-          </div>
-          <div className="card p-4">
-            <p className="text-xs uppercase tracking-wider text-muted">Current debt</p>
-            <p className="mt-1 text-xl font-semibold"><Money value={lim.debt} /></p>
-          </div>
-          <div className="card p-4">
-            <p className="text-xs uppercase tracking-wider text-muted">Can borrow now</p>
-            <p className="mt-1 text-xl font-semibold"><Money value={lim.max_amount} /></p>
-            {lim.reason && <p className="text-xs text-accent">{lim.reason}</p>}
-          </div>
+        <section className="card grid grid-cols-2 gap-px overflow-hidden bg-line lg:grid-cols-4" aria-label="Borrowing">
+          <Tile label="Can borrow now" value={<Money value={lim.max_amount} compact />} note={lim.reason ?? "Within your limits"} warn={Boolean(lim.reason)} />
+          <Tile label="Current debt" value={<Money value={lim.debt} compact />} note="Already in your net worth" />
+          <Tile label="Trust level" value={String(lim.trust_level)} note="+1 for each loan repaid on time" />
+          <Tile label="Debt cap" value={<Money value={lim.trust_cap} compact />} note="Also at most 2× net worth" />
         </section>
       )}
 
       {active.length > 0 && (
-        <section className="card overflow-x-auto">
-          <h2 className="px-4 pt-4 font-semibold">Open loans</h2>
-          <table className="data">
-            <thead>
-              <tr>
-                <th>Loan</th>
-                <th className="text-right">Balance</th>
-                <th>Next payment</th>
-                <th>Status</th>
-                <th>Repay early</th>
-              </tr>
-            </thead>
-            <tbody>
-              {active.map((l) => {
-                const n = nextDue.get(l.id);
-                return (
-                  <tr key={l.id}>
-                    <td>
-                      <Link href={`/bank/${l.id}`} className="text-accent">#{l.id}</Link>{" "}
-                      <span className="capitalize">{l.tier}</span>{" "}
-                      <span className="text-muted">· {l.term_days}d · {l.repayment === "emi" ? "EMI" : "lump sum"}</span>
-                    </td>
-                    <td className="text-right"><Money value={l.balance} compact /></td>
-                    <td>
-                      {n ? (
-                        <>
-                          <Money value={Number(n.amount) - Number(n.paid_amount)} compact /> on {n.due_on}
-                        </>
-                      ) : "—"}
-                    </td>
-                    <td>
-                      {l.overdue_since ? (
-                        <span className="text-loss">Overdue since {l.overdue_since}</span>
-                      ) : (
-                        <span className="text-gain">On time</span>
-                      )}
-                    </td>
-                    <td><RepayForm loanId={l.id} /></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <section className="card overflow-hidden">
+          <h2 className="panel-title px-4 pt-4">Open loans</h2>
+          <ul className="mt-2 divide-y divide-line">
+            {active.map((l) => {
+              const n = nextDue.get(l.id);
+              return (
+                <li key={l.id} className="grid gap-3 px-4 py-3 text-sm md:grid-cols-[minmax(0,1.2fr)_1fr_1fr_auto] md:items-center">
+                  <div>
+                    <Link href={`/bank/${l.id}`} className="font-medium text-accent">
+                      Loan #{l.id}, <span className="capitalize">{l.tier}</span>
+                    </Link>
+                    <p className="text-xs text-muted">
+                      {l.term_days} days, {l.repayment === "emi" ? "daily EMI" : "lump sum"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted">Balance</p>
+                    <Money value={l.balance} compact className="font-medium" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted">Next payment</p>
+                    {n ? (
+                      <span className="num">
+                        ₹{(Number(n.amount) - Number(n.paid_amount)).toFixed(2)} on {n.due_on}
+                      </span>
+                    ) : (
+                      "—"
+                    )}
+                    <p className={`text-xs ${l.overdue_since ? "text-loss" : "text-gain"}`}>
+                      {l.overdue_since ? `Overdue since ${l.overdue_since}` : "On time"}
+                    </p>
+                  </div>
+                  <RepayForm loanId={l.id} />
+                </li>
+              );
+            })}
+          </ul>
         </section>
       )}
 
       <section className="card p-5">
-        <h2 className="mb-4 font-semibold">New loan</h2>
+        <h2 className="panel-title mb-4">New loan</h2>
         {lim && lim.max_amount > 0 ? (
           <LoanForm tiers={tiers ?? []} maxAmount={Number(lim.max_amount)} />
         ) : (
@@ -134,8 +113,8 @@ export default async function BankPage() {
       </section>
 
       <section className="card overflow-x-auto">
-        <h2 className="px-4 pt-4 font-semibold">Loan types</h2>
-        <table className="data">
+        <h2 className="panel-title px-4 pt-4">Loan types</h2>
+        <table className="data min-w-[36rem]">
           <thead>
             <tr><th>Loan</th><th>Term</th><th>Daily rate</th><th>Repayment</th><th>If late</th></tr>
           </thead>
@@ -144,7 +123,7 @@ export default async function BankPage() {
               <tr key={t.tier}>
                 <td className="capitalize">{t.tier}</td>
                 <td>{t.min_days === t.max_days ? `${t.min_days} day` : `${t.min_days}–${t.max_days} days`}</td>
-                <td className="tabular-nums">{(Number(t.daily_rate) * 100).toFixed(2)}%</td>
+                <td className="num">{(Number(t.daily_rate) * 100).toFixed(2)}%</td>
                 <td>{[t.allow_lump && "Lump sum", t.allow_emi && "Daily EMI"].filter(Boolean).join(" or ")}</td>
                 <td>{t.late_policy === "penalty" ? "Penalty rate 2× per day, then liquidation" : "Warning, then liquidation"}</td>
               </tr>
@@ -155,8 +134,8 @@ export default async function BankPage() {
 
       {closed.length > 0 && (
         <section className="card overflow-x-auto">
-          <h2 className="px-4 pt-4 font-semibold">Closed loans</h2>
-          <table className="data">
+          <h2 className="panel-title px-4 pt-4">Closed loans</h2>
+          <table className="data min-w-[36rem]">
             <thead>
               <tr><th>Loan</th><th className="text-right">Borrowed</th><th className="text-right">Interest charged</th><th>Result</th></tr>
             </thead>
@@ -173,6 +152,16 @@ export default async function BankPage() {
           </table>
         </section>
       )}
+    </div>
+  );
+}
+
+function Tile({ label, value, note, warn }: { label: string; value: React.ReactNode; note: string; warn?: boolean }) {
+  return (
+    <div className="bg-surface px-4 py-3">
+      <p className="text-xs text-muted">{label}</p>
+      <p className="mt-0.5 text-lg font-semibold">{value}</p>
+      <p className={`mt-0.5 text-xs ${warn ? "text-accent" : "text-muted"}`}>{note}</p>
     </div>
   );
 }

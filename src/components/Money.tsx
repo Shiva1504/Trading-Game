@@ -19,7 +19,7 @@ export function Money({ value, signed, compact, className = "" }: Props) {
   const text = signed && n > 0 ? `+${formatInr(n)}` : formatInr(n);
   return (
     <span className={`inline-flex items-baseline gap-1.5 whitespace-nowrap ${className}`}>
-      <span className={`tabular-nums ${tone}`}>{text}</span>
+      <span className={`num ${tone}`}>{text}</span>
       <GameMoneyTag compact={compact} />
     </span>
   );
@@ -28,7 +28,7 @@ export function Money({ value, signed, compact, className = "" }: Props) {
 export function GameMoneyTag({ compact }: { compact?: boolean }) {
   return (
     <span
-      className="rounded-sm border border-line px-1 text-[0.6rem] font-medium uppercase tracking-wider text-muted"
+      className="rounded border border-accent/30 bg-accent/10 px-1.5 py-px text-[10px] font-medium leading-none text-accent"
       title="Game money, not real. It cannot be bought, sold or withdrawn."
     >
       {compact ? "game" : "game money, not real"}

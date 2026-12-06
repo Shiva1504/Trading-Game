@@ -1,27 +1,30 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const plexSans = IBM_Plex_Sans({
+  variable: "--font-plex-sans",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
 
 export const metadata: Metadata = {
   title: "INR Trading Game — practise with game money",
   description:
-    "Practise trading and borrowing with ₹1,000 of game money. Nothing is real: no deposits, no prizes, no withdrawals.",
+    "Practise trading and borrowing with ₹1,000 of game money on a simulated market. Nothing is real: no deposits, no prizes, no withdrawals.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0c1220",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">
-        {children}
-        <footer className="mt-auto border-t border-line px-6 py-4 text-xs text-muted">
-          Everything here is game money, not real. Nothing can be deposited, bought, won or
-          withdrawn. Prices are shown for practice only; this game never gives investment
-          advice.
-        </footer>
-      </body>
+    <html lang="en" className={`${plexSans.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
 }

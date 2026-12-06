@@ -47,25 +47,59 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-semibold">History</h1>
+          <h1 className="text-xl font-semibold">History</h1>
           <p className="text-sm text-muted">
             This season only. Amounts are game money, not real <GameMoneyTag compact />
           </p>
         </div>
-        <nav className="flex gap-1 rounded-lg bg-surface p-1 text-sm">
+        <nav className="seg" aria-label="History view">
           {(["orders", "ledger"] as const).map((t) => (
-            <Link
-              key={t}
-              href={`/history?tab=${t}`}
-              className={`rounded-md px-3 py-1 ${view === t ? "bg-surface-2" : "text-muted"}`}
-            >
+            <Link key={t} href={`/history?tab=${t}`} aria-current={view === t ? "true" : undefined}>
               {t === "orders" ? "Orders" : "Cash & debt ledger"}
             </Link>
           ))}
         </nav>
       </div>
 
-      <div className="card overflow-x-auto">
+      {view === "orders" && (
+        <ul className="card divide-y divide-line md:hidden">
+          {(orders ?? []).length === 0 && <li className="px-4 py-6 text-center text-sm text-muted">No orders yet.</li>}
+          {(orders ?? []).map((o) => (
+            <li key={o.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+              <div className="min-w-0">
+                <p className="font-medium">
+                  <span className={o.side === "buy" ? "text-gain" : "text-loss"}>{o.side === "buy" ? "Buy" : "Sell"}</span>{" "}
+                  {sym.get(o.instrument_id)}
+                  {o.reason === "liquidation" && <span className="ml-1 text-xs text-accent">(liquidation)</span>}
+                </p>
+                <p className="num text-xs text-muted">
+                  {formatQty(o.quantity)} at {formatPrice(o.price)}
+                </p>
+                <p className="text-xs text-faint">{formatDateTime(o.created_at)}</p>
+              </div>
+              <div className="text-right">
+                <Money value={o.gross} compact className="font-medium" />
+                <p className="num text-xs text-muted">fee ₹{Number(o.fee).toFixed(2)}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {view === "ledger" && (
+        <ul className="card divide-y divide-line md:hidden">
+          {(ledger ?? []).map((l) => (
+            <li key={l.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+              <div className="min-w-0">
+                <p>{LEDGER_LABELS[l.type] ?? l.type.replaceAll("_", " ")}</p>
+                <p className="text-xs text-faint">{formatDateTime(l.created_at)} ({l.kind})</p>
+              </div>
+              <Money value={l.amount} signed compact />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="card hidden overflow-x-auto md:block">
         {view === "orders" ? (
           <table className="data">
             <thead>
@@ -92,8 +126,8 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
                     {o.reason === "liquidation" && <span className="ml-1 text-xs text-accent">(liquidation)</span>}
                   </td>
                   <td>{sym.get(o.instrument_id)}</td>
-                  <td className="text-right tabular-nums">{formatQty(o.quantity)}</td>
-                  <td className="text-right tabular-nums">{formatPrice(o.price)}</td>
+                  <td className="num text-right">{formatQty(o.quantity)}</td>
+                  <td className="num text-right">{formatPrice(o.price)}</td>
                   <td className="text-right"><Money value={o.gross} compact /></td>
                   <td className="text-right"><Money value={o.fee} compact /></td>
                   <td className="whitespace-nowrap text-muted">{formatDateTime(o.price_time)}</td>

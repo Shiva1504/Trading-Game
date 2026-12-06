@@ -2,35 +2,8 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { normalizeRows, type MarketRow } from "@/lib/market/store";
 import type { Account, Profile } from "@/lib/types";
-
-/** Signed-in player with this season's account (opened on first visit). */
-export const getPlayer = cache(async () => {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
-  const { data: account, error } = await supabase.rpc("ensure_account").single<Account>();
-  if (error || !account) throw new Error(error?.message ?? "Could not open your account");
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, display_name, trust_level, is_admin")
-    .single<Profile>();
-
-  return { supabase, user, account, profile: profile! };
-});
-
-export const getSettings = cache(async () => {
-  const supabase = await createClient();
-  const { data } = await supabase.from("game_settings").select("key, value");
-  return Object.fromEntries((data ?? []).map((r) => [r.key, Number(r.value)])) as Record<
-    string,
-    number
-  >;
-});
 
 export type Summary = {
   account_id: string;
@@ -42,10 +15,69 @@ export type Summary = {
   net_worth: number | string;
 };
 
+export type PlayerHolding = {
+  instrument_id: number;
+  symbol: string;
+  name: string;
+  quantity: number;
+  cost_basis: number;
+};
+
+type State = {
+  account: Account;
+  profile: Profile;
+  summary: Summary;
+  holdings: { instrument_id: number; symbol: string; name: string; quantity: number | string; cost_basis: number | string }[];
+};
+
+/**
+ * Signed-in player with this season's account, balances and holdings, in one database
+ * round trip (my_state). The proxy has already refreshed the session; getClaims verifies
+ * the token without another call to the auth server.
+ */
+export const getPlayer = cache(async () => {
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const sub = claims?.claims?.sub;
+  if (!sub) redirect("/login");
+
+  const { data, error } = await supabase.rpc("my_state");
+  if (error) {
+    if (/verify your email/i.test(error.message)) redirect("/check-email");
+    throw new Error(error.message);
+  }
+  const state = data as State;
+  const holdings: PlayerHolding[] = state.holdings.map((h) => ({
+    ...h,
+    quantity: Number(h.quantity),
+    cost_basis: Number(h.cost_basis),
+  }));
+  return {
+    supabase,
+    user: { id: sub, email: (claims?.claims?.email as string | undefined) ?? null },
+    account: state.account,
+    profile: state.profile,
+    summary: state.summary,
+    holdings,
+  };
+});
+
 /** Cash, debt, holdings value and net worth for the current season. */
-export const getSummary = cache(async () => {
-  const { supabase } = await getPlayer();
-  const { data, error } = await supabase.rpc("my_summary").single<Summary>();
-  if (error || !data) throw new Error(error?.message ?? "Could not load your balances");
-  return data;
+export const getSummary = cache(async () => (await getPlayer()).summary);
+
+/** Every instrument with its latest simulated price and 24h stats. */
+export const getMarket = cache(async (): Promise<MarketRow[]> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("market_overview");
+  if (error) throw new Error(error.message);
+  return normalizeRows(data ?? []);
+});
+
+export const getSettings = cache(async () => {
+  const supabase = await createClient();
+  const { data } = await supabase.from("game_settings").select("key, value");
+  return Object.fromEntries((data ?? []).map((r) => [r.key, Number(r.value)])) as Record<
+    string,
+    number
+  >;
 });

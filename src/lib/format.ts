@@ -5,13 +5,6 @@ const inr = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 2,
 });
 
-const inrPrice = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 6,
-});
-
 const qty = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 8 });
 
 export const toNum = (v: number | string | null | undefined) => (v == null ? 0 : Number(v));
@@ -19,11 +12,39 @@ export const toNum = (v: number | string | null | undefined) => (v == null ? 0 :
 /** Game-money amounts: always two decimals, Indian digit grouping. */
 export const formatInr = (v: number | string | null | undefined) => inr.format(toNum(v));
 
-/** Real market prices: more decimals for cheap coins. */
-export const formatPrice = (v: number | string | null | undefined) => {
+/** Decimals the simulator uses for a price of this size. */
+export const priceDecimals = (n: number) => (n >= 100 ? 2 : n >= 1 ? 4 : 6);
+
+const fixed = new Map<number, Intl.NumberFormat>();
+/** Price without the ₹ sign, Indian digit grouping, fixed decimals for its size. */
+export function formatPriceNum(v: number | string | null | undefined) {
   const n = toNum(v);
-  return n >= 1 ? inr.format(n) : inrPrice.format(n);
-};
+  const d = priceDecimals(Math.abs(n));
+  let f = fixed.get(d);
+  if (!f) {
+    f = new Intl.NumberFormat("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d });
+    fixed.set(d, f);
+  }
+  return f.format(n);
+}
+
+/** Simulated market prices: more decimals for cheap coins. */
+export const formatPrice = (v: number | string | null | undefined) => `₹${formatPriceNum(v)}`;
+
+/** Signed percentage, e.g. +1.24% / −0.80%. */
+export function formatPct(n: number, digits = 2) {
+  if (!Number.isFinite(n)) return "—";
+  const s = Math.abs(n).toFixed(digits);
+  return n > 0 ? `+${s}%` : n < 0 ? `−${s}%` : `${s}%`;
+}
+
+/** Compact INR for axis-like labels: ₹41.9L, ₹2.3Cr. */
+export function formatCompactInr(n: number) {
+  const a = Math.abs(n);
+  if (a >= 1e7) return `₹${(n / 1e7).toFixed(2)}Cr`;
+  if (a >= 1e5) return `₹${(n / 1e5).toFixed(2)}L`;
+  return `₹${formatPriceNum(n)}`;
+}
 
 export const formatQty = (v: number | string | null | undefined) => qty.format(toNum(v));
 
